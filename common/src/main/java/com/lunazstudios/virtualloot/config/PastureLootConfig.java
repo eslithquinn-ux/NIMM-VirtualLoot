@@ -50,9 +50,9 @@ public final class PastureLootConfig {
     }
 
     private void updateDerivedValues() {
-        // Values that make no sense would mean loot on every tick, so they fall back to something safe.
+        // Values that make no sense would mean loot on every tick, so the default is used instead.
         int ticks = tickPerMinute > 0 ? tickPerMinute : Defaults.TICK_PER_MINUTE;
-        double chance = Math.clamp((double) dropChance, 0.0D, 1.0D);
+        double chance = dropChance >= 0.0F && dropChance <= 1.0F ? dropChance : Defaults.DROP_CHANCE;
         dropChancePerTick = 1.0D - Math.pow(1.0D - chance, 1.0D / ticks);
         blacklistSet = new HashSet<>(Arrays.asList(itemBlacklist));
     }
