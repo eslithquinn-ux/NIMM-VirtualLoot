@@ -6,7 +6,7 @@
 
 Collect loot from your Pokémon in a **Virtual Pasture**. No Pokémon walking around and no items on the ground, so no lag from them.
 
-`0.3.1-nimmerland` · `Minecraft 1.21.1` · `Cobblemon 1.8.4` · `NeoForge and Fabric`
+`0.3.2-nimmerland` · `Minecraft 1.21.1` · `Cobblemon 1.8.4` · `NeoForge and Fabric`
 
 ## How to use it
 
@@ -32,6 +32,8 @@ Change the settings in `config/PastureLoot.json`:
 | `drop_chance_per_minute` | `0.05` | Chance per Pokémon and minute, `0.05` is 5 % |
 | `item_blacklist` | common food and mob drops | Items that never drop |
 | `flatten_item_quantity` | `false` | `true` gives only 1 item per drop |
+
+If the file has a typo, the mod uses the defaults, writes an error to the log and leaves your file alone.
 
 [All settings and details](TECHNICAL.md)
 

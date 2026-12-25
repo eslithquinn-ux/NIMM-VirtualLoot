@@ -30,10 +30,16 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 public final class CobbleworkersCompat {
     private static final int RANGE = 5;
+    /** Jobs are checked once per second. Their cooldowns are counted in seconds, so this changes no rates. */
+    private static final int CHECK_INTERVAL = 20;
+    /** How long a "is there water / a dig block nearby" result is reused before the blocks are read again. */
+    private static final int SURROUNDINGS_LIFETIME = 100;
     private static final TagKey<Block> ARCHAEOLOGY_BLOCKS = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("cobbleworkers", "archaeology_blocks"));
     private static final List<String> JOBS = List.of(
         "cobbleworkers:archaeologist",
@@ -42,6 +48,9 @@ public final class CobbleworkersCompat {
         "cobbleworkers:pickup_looter"
     );
 
+    /** Only touched on the server thread. Entries disappear together with their pasture. */
+    private static final Map<PokemonPastureBlockEntity, Surroundings> SURROUNDINGS = new WeakHashMap<>();
+
     private CobbleworkersCompat() {
     }
 
@@ -49,9 +58,11 @@ public final class CobbleworkersCompat {
         if (!(world instanceof ServerLevel serverLevel)) {
             return;
         }
+        if (pasture.getTetheredPokemon().isEmpty() || Math.floorMod(serverLevel.getGameTime() + pos.asLong(), CHECK_INTERVAL) != 0) {
+            return;
+        }
 
-        boolean hasWater = hasWaterWithAir(serverLevel, pos);
-        boolean hasArchaeologyBlock = hasArchaeologyBlockWithAir(serverLevel, pos);
+        Surroundings surroundings = surroundings(serverLevel, pos, pasture);
         VirtualPastureInventory inventory = (VirtualPastureInventory) (Object) pasture;
 
         for (PokemonPastureBlockEntity.Tethering tethering : pasture.getTetheredPokemon()) {
@@ -62,10 +73,10 @@ public final class CobbleworkersCompat {
 
             for (String jobId : JOBS) {
                 Job job = JobRegistry.INSTANCE.get(jobId);
-                if (job == null || !environmentMatches(jobId, hasWater, hasArchaeologyBlock) || isOnCooldown(job, pokemon.getUuid(), tethering.getPlayerId(), serverLevel.getGameTime())) {
+                if (job == null || isOnCooldown(job, pokemon.getUuid(), tethering.getPlayerId(), serverLevel.getGameTime())) {
                     continue;
                 }
-                if (!CobbleworkersPokemonRequirements.matches(serverLevel, pokemon, job.getRequirements(), hasWater)) {
+                if (!CobbleworkersPokemonRequirements.matches(serverLevel, pokemon, job.getRequirements(), surroundings::hasWater) || !environmentMatches(jobId, surroundings)) {
                     continue;
                 }
 
@@ -78,12 +89,21 @@ public final class CobbleworkersCompat {
         }
     }
 
-    private static boolean environmentMatches(String jobId, boolean hasWater, boolean hasArchaeologyBlock) {
+    private static boolean environmentMatches(String jobId, Surroundings surroundings) {
         return switch (jobId) {
-            case "cobbleworkers:dive_looter", "cobbleworkers:fishing_looter" -> hasWater;
-            case "cobbleworkers:archaeologist" -> hasArchaeologyBlock;
+            case "cobbleworkers:dive_looter", "cobbleworkers:fishing_looter" -> surroundings.hasWater();
+            case "cobbleworkers:archaeologist" -> surroundings.hasArchaeologyBlock();
             default -> true;
         };
+    }
+
+    private static Surroundings surroundings(ServerLevel world, BlockPos pos, PokemonPastureBlockEntity pasture) {
+        Surroundings known = SURROUNDINGS.get(pasture);
+        if (known == null || known.isExpired(world.getGameTime())) {
+            known = new Surroundings(world, pos.immutable());
+            SURROUNDINGS.put(pasture, known);
+        }
+        return known;
     }
 
     private static boolean hasWaterWithAir(ServerLevel world, BlockPos origin) {
@@ -162,6 +182,39 @@ public final class CobbleworkersCompat {
             return;
         }
         PokemonCooldownService.INSTANCE.markExecuted(pokemonId, job.getId(), gameTime, cooldownTicks);
+    }
+
+    /** Reads the blocks around a pasture only when a job really asks, and remembers the answer for a while. */
+    private static final class Surroundings {
+        private final long createdAt;
+        private final ServerLevel world;
+        private final BlockPos pos;
+        private Boolean water;
+        private Boolean archaeologyBlock;
+
+        private Surroundings(ServerLevel world, BlockPos pos) {
+            this.createdAt = world.getGameTime();
+            this.world = world;
+            this.pos = pos;
+        }
+
+        private boolean isExpired(long gameTime) {
+            return gameTime < createdAt || gameTime - createdAt >= SURROUNDINGS_LIFETIME;
+        }
+
+        private boolean hasWater() {
+            if (water == null) {
+                water = hasWaterWithAir(world, pos);
+            }
+            return water;
+        }
+
+        private boolean hasArchaeologyBlock() {
+            if (archaeologyBlock == null) {
+                archaeologyBlock = hasArchaeologyBlockWithAir(world, pos);
+            }
+            return archaeologyBlock;
+        }
     }
 
     private interface BlockMatcher {

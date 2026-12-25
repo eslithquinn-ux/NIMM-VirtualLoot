@@ -31,6 +31,9 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class CobbreedingCompat {
+    /** Eggs are checked once per second. The egg timer runs on game time, so no progress is lost in between. */
+    private static final int CHECK_INTERVAL = 20;
+
     private CobbreedingCompat() {
     }
 
@@ -40,13 +43,21 @@ public final class CobbreedingCompat {
         }
 
         VirtualPastureInventory inventory = (VirtualPastureInventory) (Object) pasture;
-        List<Pokemon> pokemon = pokemonIn(pasture);
-        if (serverLevel.getGameTime() % Cobbreeding.config.getMirrorHerbTimeInTicks() == 0) {
-            BreedingUtilities.applyMirrorHerb(pokemon);
+        int mirrorHerbTime = Math.max(1, Cobbreeding.config.getMirrorHerbTimeInTicks());
+        if (serverLevel.getGameTime() % mirrorHerbTime == 0 && !pasture.getTetheredPokemon().isEmpty()) {
+            BreedingUtilities.applyMirrorHerb(pokemonIn(pasture));
         }
 
-        Collection<Map.Entry<FormData, List<Pair<Pokemon, Pokemon>>>> possibleEggs = BreedingUtilities.getPossibleEggs(pokemon);
-        if (!state.getValue(CustomProperties.BREEDING_ACTIVATED) || possibleEggs.isEmpty()) {
+        if (Math.floorMod(serverLevel.getGameTime() + pos.asLong(), CHECK_INTERVAL) != 0) {
+            return;
+        }
+        if (!state.getValue(CustomProperties.BREEDING_ACTIVATED) || pasture.getTetheredPokemon().size() < 2) {
+            inventory.virtualloot$setCobbreedingTime(-1L);
+            return;
+        }
+
+        Collection<Map.Entry<FormData, List<Pair<Pokemon, Pokemon>>>> possibleEggs = BreedingUtilities.getPossibleEggs(pokemonIn(pasture));
+        if (possibleEggs.isEmpty()) {
             inventory.virtualloot$setCobbreedingTime(-1L);
             return;
         }
@@ -121,8 +132,8 @@ public final class CobbreedingCompat {
     }
 
     private static int newBreedingTime() {
-        int min = Cobbreeding.config.getMinBreedingTimeInTicks();
-        int max = Cobbreeding.config.getMaxBreedingTimeInTicks();
+        int min = Math.max(1, Cobbreeding.config.getMinBreedingTimeInTicks());
+        int max = Math.max(min, Cobbreeding.config.getMaxBreedingTimeInTicks());
         return ThreadLocalRandom.current().nextInt(min, max + 1);
     }
 
