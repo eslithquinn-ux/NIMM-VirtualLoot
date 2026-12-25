@@ -2,10 +2,6 @@
   <img src="common/src/main/resources/icon.png" alt="NIMM Virtual Loot icon" width="128">
 </p>
 
-<p align="center">
-    <img src="https://i.imgur.com/e1XkYwv.png" alt="Cobblemon Virtual Loot Logo">
-</p>
-
 # Cobblemon Virtual Loot
 
 Collect loot from your Pokémon in a **Virtual Pasture**. No Pokémon walking around and no items on the ground, so no lag from them.
@@ -41,7 +37,7 @@ Change the settings in `config/PastureLoot.json`:
 
 ## Credits and licence
 
-The mod icon was redrawn for Nimmerland. The logo at the top and the original mod are by **Lunaz Studios**.
+The mod icon was redrawn for Nimmerland.
 
 This is Nimmerland's version of **Cobblemon Virtual Loot** by [Lunaz Studios](https://x.com/LunazStudios), inspired by Cobblemon Pasture Loot. You may use it in modpacks and videos. Please give credit and don't claim it as your own work.
 
