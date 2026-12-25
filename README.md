@@ -1,4 +1,8 @@
 <p align="center">
+  <img src="common/src/main/resources/icon.png" alt="NIMM Virtual Loot icon" width="128">
+</p>
+
+<p align="center">
     <img src="https://i.imgur.com/e1XkYwv.png" alt="Cobblemon Virtual Loot Logo">
 </p>
 
@@ -36,6 +40,8 @@ Change the settings in `config/PastureLoot.json`:
 [All settings and details](TECHNICAL.md)
 
 ## Credits and licence
+
+The mod icon was redrawn for Nimmerland. The logo at the top and the original mod are by **Lunaz Studios**.
 
 This is Nimmerland's version of **Cobblemon Virtual Loot** by [Lunaz Studios](https://x.com/LunazStudios), inspired by Cobblemon Pasture Loot. You may use it in modpacks and videos. Please give credit and don't claim it as your own work.
 
