@@ -15,6 +15,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Player;
@@ -122,6 +123,9 @@ public abstract class PokemonPastureBlockEntityMixin implements VirtualPastureIn
 
     @Override
     public void virtualloot$setCobbreedingTime(long time) {
+        if (virtualloot$cobbreedingTime == time) {
+            return;
+        }
         virtualloot$cobbreedingTime = time;
         ((PokemonPastureBlockEntity) (Object) this).setChanged();
     }
@@ -133,6 +137,9 @@ public abstract class PokemonPastureBlockEntityMixin implements VirtualPastureIn
 
     @Override
     public void virtualloot$setCobbreedingRequiredTicks(int ticks) {
+        if (virtualloot$cobbreedingRequiredTicks == ticks) {
+            return;
+        }
         virtualloot$cobbreedingRequiredTicks = ticks;
         ((PokemonPastureBlockEntity) (Object) this).setChanged();
     }
@@ -276,7 +283,7 @@ public abstract class PokemonPastureBlockEntityMixin implements VirtualPastureIn
 
     @Override
     public boolean stillValid(Player player) {
-        return true;
+        return Container.stillValidBlockEntity((PokemonPastureBlockEntity) (Object) this, player);
     }
 
     @Override

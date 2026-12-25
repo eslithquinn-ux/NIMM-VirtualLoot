@@ -99,7 +99,7 @@ return stack;
         if (drop.getQuantityRange() != null) {
             int first = drop.getQuantityRange().getFirst();
             int last = drop.getQuantityRange().getLast();
-            return first + world.random.nextInt(last - first + 1);
+            return last <= first ? first : first + world.random.nextInt(last - first + 1);
         }
         return drop.getQuantity();
     }

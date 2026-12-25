@@ -15,12 +15,13 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 final class CobbleworkersPokemonRequirements {
     private CobbleworkersPokemonRequirements() {
     }
 
-    static boolean matches(ServerLevel world, Pokemon pokemon, Requirements requirements, boolean hasWater) {
+    static boolean matches(ServerLevel world, Pokemon pokemon, Requirements requirements, BooleanSupplier hasWater) {
         return requirements == null
             || matchesSpecies(pokemon, requirements.getSpecies())
             && matchesTypes(pokemon, requirements.getTypes())
@@ -121,7 +122,7 @@ final class CobbleworkersPokemonRequirements {
         return itemId != null && (cosmetic.equals(itemId.toString()) || cosmetic.equals(itemId.getPath()) || cosmetic.equals(cosmeticItem.getItem().toString()));
     }
 
-    private static boolean matchesConditions(ServerLevel world, List<Condition> conditions, boolean hasWater) {
+    private static boolean matchesConditions(ServerLevel world, List<Condition> conditions, BooleanSupplier hasWater) {
         if (empty(conditions)) {
             return true;
         }
@@ -133,9 +134,9 @@ final class CobbleworkersPokemonRequirements {
         return true;
     }
 
-    private static boolean matchesCondition(ServerLevel world, Condition condition, boolean hasWater) {
+    private static boolean matchesCondition(ServerLevel world, Condition condition, BooleanSupplier hasWater) {
         if (condition == Condition.IN_WATER) {
-            return hasWater;
+            return hasWater.getAsBoolean();
         }
         if (condition == Condition.IS_DAY) {
             return world.isDay();

@@ -4,7 +4,9 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.lunazstudios.virtualloot.VirtualLoot;
 
+import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -48,7 +50,10 @@ public final class PastureLootConfig {
     }
 
     private void updateDerivedValues() {
-        dropChancePerTick = 1.0D - Math.pow(1.0D - dropChance, 1.0D / tickPerMinute);
+        // Values that make no sense would mean loot on every tick, so they fall back to something safe.
+        int ticks = tickPerMinute > 0 ? tickPerMinute : Defaults.TICK_PER_MINUTE;
+        double chance = Math.clamp((double) dropChance, 0.0D, 1.0D);
+        dropChancePerTick = 1.0D - Math.pow(1.0D - chance, 1.0D / ticks);
         blacklistSet = new HashSet<>(Arrays.asList(itemBlacklist));
     }
 
@@ -69,9 +74,13 @@ public final class PastureLootConfig {
                 needsSave = true;
             }
             config.updateDerivedValues();
-        } catch (IOException | RuntimeException ignored) {
+        } catch (FileNotFoundException missing) {
             config = new PastureLootConfig();
             needsSave = true;
+        } catch (IOException | RuntimeException broken) {
+            // Keep the file as it is, so that one typo does not wipe the owner's settings.
+            VirtualLoot.LOGGER.error("{} can't be read, using the default settings until it is fixed", CONFIG_FILE, broken);
+            return new PastureLootConfig();
         }
 
         if (needsSave) {

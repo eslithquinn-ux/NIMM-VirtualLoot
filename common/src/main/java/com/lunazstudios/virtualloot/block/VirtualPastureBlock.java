@@ -75,6 +75,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 
@@ -253,6 +254,11 @@ public final class VirtualPastureBlock extends BaseEntityBlock implements Simple
     }
 
     private static boolean hasLinkedViewer(Level world, BlockPos pos) {
+        // Usually nobody has a pasture open, so look at the few open links instead of searching for players.
+        Map<UUID, PastureLink> links = PastureLinkManager.INSTANCE.getLinks();
+        if (links.isEmpty()) {
+            return false;
+        }
         double range = 5.0D;
         AABB box = new AABB(
             pos.getX() - range,
@@ -262,15 +268,17 @@ public final class VirtualPastureBlock extends BaseEntityBlock implements Simple
             pos.getY() + 1.0D + range,
             pos.getZ() + 1.0D + range
         );
-        return !world.getEntitiesOfClass(
-            ServerPlayer.class,
-            box,
-            player -> {
-                PastureLink link = PastureLinkManager.getLinkByPlayer(player);
-                ResourceLocation dimension = player.level().dimensionTypeRegistration().unwrapKey().orElseThrow().location();
-                return link != null && link.getPos().equals(pos) && link.getDimension().equals(dimension);
+        ResourceLocation dimension = world.dimensionTypeRegistration().unwrapKey().orElseThrow().location();
+        for (Map.Entry<UUID, PastureLink> entry : links.entrySet()) {
+            PastureLink link = entry.getValue();
+            if (link.getPos().equals(pos) && link.getDimension().equals(dimension)) {
+                Player player = world.getPlayerByUUID(entry.getKey());
+                if (player != null && player.getBoundingBox().intersects(box)) {
+                    return true;
+                }
             }
-        ).isEmpty();
+        }
+        return false;
     }
 
     private static void setOnState(Level world, BlockPos pos, BlockState state, boolean on) {
@@ -282,7 +290,11 @@ public final class VirtualPastureBlock extends BaseEntityBlock implements Simple
         if (topState.is(VirtualLootBlocks.VIRTUAL_PASTURE.get())) {
             world.setBlockAndUpdate(topPos, topState.setValue(PastureBlock.Companion.getON(), on));
         }
-        world.setBlockAndUpdate(pos, state.setValue(PastureBlock.Companion.getON(), on));
+        // An egg may have changed the block earlier in this tick, so start from the state it has now.
+        BlockState current = world.getBlockState(pos);
+        if (current.is(VirtualLootBlocks.VIRTUAL_PASTURE.get())) {
+            world.setBlockAndUpdate(pos, current.setValue(PastureBlock.Companion.getON(), on));
+        }
     }
 
     public static boolean isLootEnabled(BlockState state) {

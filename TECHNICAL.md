@@ -77,3 +77,24 @@ Supported jobs:
 `pickup_looter` works directly from eligible Pokémon. `fishing_looter` and `dive_looter` require at least one water block with air above it within 5 blocks of the Virtual Pasture. `archaeologist` requires at least one valid archaeology block with air above it within 5 blocks of the Virtual Pasture.
 
 All generated Cobbleworkers loot goes into the same 27-slot Virtual Pasture inventory and follows the Virtual Loot toggle.
+
+## Performance
+
+Measured on a dedicated test server (NeoForge 21.1.265, Cobblemon 1.8.4, Cobbreeding, Cobbleworkers) by ticking the pastures directly:
+
+| Virtual Pastures | 0.3.1 | 0.3.2 |
+|---|---|---|
+| 50, empty | 5.1 ms per tick | 0.04 ms per tick |
+| 50 with 6 Pokémon each | 6.5 ms per tick | 0.19 ms per tick |
+| 50 with 6 Pokémon each, inventory full | 5.2 ms per tick | 0.13 ms per tick |
+| 10 with a breeding pair and a Ditto, breeding on | 0.94 ms per tick | 0.01 ms per tick |
+
+What keeps it cheap:
+
+- **Cobbleworkers jobs** are checked once per second. The blocks around a pasture are only read when a job needs water or a block to dig in, and the answer is reused for 5 seconds. Before, every pasture read about 2,600 blocks on every tick, even without Pokémon.
+- **Eggs** are checked once per second. The timer counts game time, so eggs still come at the same rate.
+- Pastures are spread over the 20 ticks of a second, so they don't all work at once.
+- The "in use" light looks at the open pasture screens instead of searching for players nearby.
+- The pasture only marks its chunk for saving when something changed.
+
+Drop chances are the same as before. In the test, 10 pastures gave 347 (old) and 373 (new) items in 36,000 ticks, and 261 (old) and 258 (new) eggs in 20,000 ticks with a shortened breeding time.
